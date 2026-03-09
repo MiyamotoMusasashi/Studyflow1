@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyFlow - Gerenciador de Estudos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .dark-glass {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .subject-card {
+            transition: all 0.3s ease;
+        }
+        
+        .subject-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        
+        .time-slot {
+            transition: all 0.2s ease;
+        }
+        
+        .time-slot:hover {
+            background: rgba(99, 102, 241, 0.1);
+            transform: scale(1.02);
+        }
+        
+        .task-item {
+            transition: all 0.3s ease;
+        }
+        
+        .task-item:hover {
+            transform: translateX(5px);
+        }
+        
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.5s ease;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.05);
+            border-radius: 10px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.5);
+            border-radius: 10px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.8);
+        }
+        
+        .timer-circle {
+            background: conic-gradient(#6366f1 var(--progress), #e5e7eb 0deg);
+            border-radius: 50%;
+            transition: background 0.1s linear;
+        }
+    </style>
+</head>
+<body class="text-gray-800 overflow-x-hidden">
+
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="fixed inset-0 bg-gradient-to-br from-indigo-600 to-purple-700 z-50 flex items-center justify-center transition-opacity duration-500">
+        <div class="text-center text-white">
+            <i class="fas fa-graduation-cap text-6xl mb-4 animate-bounce"></i>
+            <h1 class="text-3xl font-bold mb-2">StudyFlow</h1>
+            <p class="text-indigo-200">Organize seus estudos e trabalho</p>
+            <div class="mt-6 w-48 h-1 bg-white/20 rounded-full mx-auto overflow-hidden">
+                <div class="h-full bg-white rounded-full animate-pulse" style="width: 60%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div id="app" class="min-h-screen flex flex-col lg:flex-row opacity-0 transition-opacity duration-500">
+        
+        <!-- Sidebar -->
+        <aside class="w-full lg:w-64 dark-glass text-white p-6 flex flex-col lg:fixed lg:h-full z-40">
+            <div class="flex items-center gap-3 mb-8">
+                <div class="w-10 h-10 bg-gradient-to-br from-indigo-400 to-purple-400 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-book-open text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold">StudyFlow</h1>
+                    <p class="text-xs text-gray-400">Organize & Conquiste</p>
+                </div>
+            </div>
+
+            <nav class="flex-1 space-y-2">
+                <button onclick="showSection('dashboard')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-white/10 text-white transition-all hover:bg-white/20">
+                    <i class="fas fa-home w-5"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button onclick="showSection('schedule')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-gray-400 transition-all hover:bg-white/10 hover:text-white">
+                    <i class="fas fa-calendar-alt w-5"></i>
+                    <span>Grade Horária</span>
+                </button>
+                <button onclick="showSection('tasks')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-gray-400 transition-all hover:bg-white/10 hover:text-white">
+                    <i class="fas fa-tasks w-5"></i>
+                    <span>Tarefas</span>
+                </button>
+                <button onclick="showSection('timer')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-gray-400 transition-all hover:bg-white/10 hover:text-white">
+                    <i class="fas fa-clock w-5"></i>
+                    <span>Foco (Pomodoro)</span>
+                </button>
+                <button onclick="showSection('subjects')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-gray-400 transition-all hover:bg-white/10 hover:text-white">
+                    <i class="fas fa-book w-5"></i>
+                    <span>Matérias</span>
+                </button>
+            </nav>
+
+            <div class="mt-auto pt-6 border-t border-white/10">
+                <div class="flex items-center gap-3 mb-4">
+                    <img src="https://ui-avatars.com/api/?name=Estudante&background=6366f1&color=fff" class="w-10 h-10 rounded-full">
+                    <div>
+                        <p class="text-sm font-medium">Estudante</p>
+                        <p class="text-xs text-gray-400">Modo: Estudos</p>
+                    </div>
+                </div>
+                <button onclick="toggleWorkMode()" id="workModeBtn" class="w-full py-2 px-4 rounded-lg bg-white/10 hover:bg-white/20 text-sm transition-all flex items-center justify-center gap-2">
+                    <i class="fas fa-briefcase"></i>
+                    <span>Ativar Modo Trabalho</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 lg:ml-64 p-4 lg:p-8">
+            
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="section-content fade-in">
+                <header class="mb-8 flex justify-between items-center">
+                    <div>
+                        <h2 class="text-3xl font-bold text-white mb-1">Dashboard</h2>
+                        <p class="text-white/70" id="currentDate">Carregando data...</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="openQuickAdd()" class="glass-panel px-4 py-2 rounded-xl text-indigo-600 hover:bg-white transition-all flex items-center gap-2 font-medium">
+                            <i class="fas fa-plus"></i>
+                            <span class="hidden sm:inline">Nova Tarefa</span>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Stats Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                    <div class="glass-panel rounded-2xl p-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center text-indigo-600">
+                                <i class="fas fa-check-circle text-xl"></i>
+                            </div>
+                            <span class="text-xs font-medium text-green-600 bg-green-100 px-2 py-1 rounded-full">+12%</span>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-800" id="completedTasks">0</h3>
+                        <p class="text-gray-500 text-sm">Tarefas Concluídas</p>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl p-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center text-purple-600">
+                                <i class="fas fa-hourglass-half text-xl"></i>
+                            </div>
+                            <span class="text-xs font-medium text-gray-600 bg-gray-100 px-2 py-1 rounded-full">Hoje</span>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-800" id="pendingTasks">0</h3>
+                        <p class="text-gray-500 text-sm">Tarefas Pendentes</p>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl p-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center text-orange-600">
+                                <i class="fas fa-fire text-xl"></i>
+                            </div>
+                            <span class="text-xs font-medium text-orange-600 bg-orange-100 px-2 py-1 rounded-full">Streak</span>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-800">5 dias</h3>
+                        <p class="text-gray-500 text-sm">Sequência de Estudos</p>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl p-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center text-blue-600">
+                                <i class="fas fa-clock text-xl"></i>
+                            </div>
+                            <span class="text-xs font-medium text-blue-600 bg-blue-100 px-2 py-1 rounded-full">Total</span>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-800" id="totalHours">0h</h3>
+                        <p class="text-gray-500 text-sm">Horas de Foco</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Today's Schedule -->
+                    <div class="lg:col-span-2 glass-panel rounded-2xl p-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-lg font-bold text-gray-800">Horários de Hoje</h3>
+                            <button onclick="showSection('schedule')" class="text-indigo-600 text-sm hover:underline">Ver semana completa</button>
+                        </div>
+                        <div id="todaySchedule" class="space-y-3">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Quick Tasks -->
+                    <div class="glass-panel rounded-2xl p-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-lg font-bold text-gray-800">Próximas Tarefas</h3>
+                            <button onclick="showSection('tasks')" class="text-indigo-600 text-sm hover:underline">Ver todas</button>
+                        </div>
+                        <div id="quickTasks" class="space-y-3 max-h-80 overflow-y-auto custom-scrollbar">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Schedule Section -->
+            <section id="schedule" class="section-content hidden fade-in">
+                <header class="mb-6 flex justify-between items-center">
+                    <div>
+                        <h2 class="text-3xl font-bold text-white mb-1">Grade Horária</h2>
+                        <p class="text-white/70">Organize suas matérias e compromissos</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="previousWeek()" class="glass-panel w-10 h-10 rounded-xl flex items-center justify-center text-gray-600 hover:text-indigo-600 transition-all">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <span id="weekRange" class="glass-panel px-4 py-2 rounded-xl text-gray-700 font-medium">Esta semana</span>
+                        <button onclick="nextWeek()" class="glass-panel w-10 h-10 rounded-xl flex items-center justify-center text-gray-600 hover:text-indigo-600 transition-all">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </header>
+
+                <div class="glass-panel rounded-2xl p-6 overflow-x-auto">
+                    <div class="min-w-[800px]">
+                        <div class="grid grid-cols-8 gap-2 mb-4">
+                            <div class="text-center text-sm font-medium text-gray-400 py-2">Hora</div>
+                            <div class="text-center text-sm font-medium text-gray-700 py-2">Seg</div>
+                            <div class="text-center text-sm font-medium text-gray-700 py-2">Ter</div>
+                            <div class="text-center text-sm font-medium text-gray-700 py-2">Qua</div>
+                            <div class="text-center text-sm font-medium text-gray-700 py-2">Qui</div>
+                            <div class="text-center text-sm font-medium text-gray-700 py-2">Sex</div>
+                            <div class="text-center text-sm font-medium text-indigo-600 py-2">Sáb</div>
+                            <div class="text-center text-sm font-medium text-indigo-600 py-2">Dom</div>
+                        </div>
+                        <div id="scheduleGrid" class="space-y-2">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="openAddScheduleModal()" class="mt-4 w-full py-3 border-2 border-dashed border-indigo-300 rounded-xl text-indigo-600 hover:bg-indigo-50 transition-all flex items-center justify-center gap-2">
+                    <i class="fas fa-plus"></i>
+                    <span>Adicionar horário</span>
+                </button>
+            </section>
+
+            <!-- Tasks Section -->
+            <section id="tasks" class="section-content hidden fade-in">
+                <header class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <h2 class="text-3xl font-bold text-white mb-1">Tarefas</h2>
+                        <p class="text-white/70">Gerencie suas atividades e prazos</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <select id="taskFilter" onchange="filterTasks()" class="glass-panel px-4 py-2 rounded-xl text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="all">Todas</option>
+                            <option value="pending">Pendentes</option>
+                            <option value="completed">Concluídas</option>
+                            <option value="urgent">Urgentes</option>
+                        </select>
+                        <button onclick="openAddTaskModal()" class="bg-indigo-600 text-white px-4 py-2 rounded-xl hover:bg-indigo-700 transition-all flex items-center gap-2">
+                            <i class="fas fa-plus"></i>
+                            <span>Nova Tarefa</span>
+                        </button>
+                    </div>
+                </header>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 space-y-4" id="tasksList">
+                        <!-- Populated by JS -->
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="glass-panel rounded-2xl p-6">
+                            <h3 class="font-bold text-gray-800 mb-4">Resumo</h3>
+                            <div class="space-y-3">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">Total</span>
+                                    <span class="font-bold text-gray-800" id="summaryTotal">0</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">Concluídas</span>
+                                    <span class="font-bold text-green-600" id="summaryCompleted">0</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">Pendentes</span>
+                                    <span class="font-bold text-orange-600" id="summaryPending">0</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">Urgentes</span>
+                                    <span class="font-bold text-red-600" id="summaryUrgent">0</span>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-4 border-t">
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                                    <div id="progressBar" class="bg-indigo-600 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                                </div>
+                                <p class="text-center text-sm text-gray-500 mt-2"><span id="progressPercent">0</span>% concluído</p>
+                            </div>
+                        </div>
+
+                        <div class="glass-panel rounded-2xl p-6">
+                            <h3 class="font-bold text-gray-800 mb-4">Matérias</h3>
+                            <div id="subjectsSummary" class="space-y-2">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Timer Section -->
+            <section id="timer" class="section-content hidden fade-in">
+                <div class="max-w-2xl mx-auto">
+                    <header class="text-center mb-8">
+                        <h2 class="text-3xl font-bold text-white mb-2">Modo Foco</h2>
+                        <p class="text-white/70">Técnica Pomodoro para produtividade máxima</p>
+                    </header>
+
+                    <div class="glass-panel rounded-3xl p-8 text-center">
+                        <div class="flex justify-center gap-4 mb-8">
+                            <button onclick="setTimerMode('pomodoro')" id="btnPomodoro" class="px-4 py-2 rounded-full bg-indigo
